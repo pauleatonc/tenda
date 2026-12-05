@@ -11,8 +11,18 @@ RUN git clone --depth 1 --branch v1.75.1 https://github.com/rclone/rclone.git . 
 
 FROM mirror.gcr.io/library/postgres:17.11-bookworm
 
+# Bump DEBIAN_SECURITY_ASOF when Trivy still reports fixed OS CVEs from a stale
+# BuildKit/GHA apt layer.
+ARG DEBIAN_SECURITY_ASOF=2026-12-05
 RUN apt-get update \
     && apt-get upgrade --yes \
+    && apt-get install --yes --no-install-recommends --only-upgrade \
+        libpam-modules \
+        libpam-modules-bin \
+        libpam-runtime \
+        libpam0g \
+        libzstd1 \
+        zlib1g \
     && apt-get install --yes --no-install-recommends age ca-certificates \
     && rm -rf /var/lib/apt/lists/* \
     && rm -f /usr/local/bin/gosu

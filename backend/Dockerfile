@@ -8,8 +8,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     UV_LINK_MODE=copy \
     PATH="/app/.venv/bin:${PATH}"
 
+# Bump DEBIAN_SECURITY_ASOF when Trivy still reports fixed OS CVEs from a stale
+# BuildKit/GHA apt layer (e.g. libpam / zlib / zstd).
+ARG DEBIAN_SECURITY_ASOF=2026-12-05
 RUN apt-get update \
     && apt-get upgrade --yes \
+    && apt-get install --yes --no-install-recommends --only-upgrade \
+        libpam-modules \
+        libpam-modules-bin \
+        libpam-runtime \
+        libpam0g \
+        libzstd1 \
+        zlib1g \
     && rm -rf /var/lib/apt/lists/* \
     && pip install --no-cache-dir --upgrade "setuptools>=78.1.1" "wheel>=0.46.2" \
     && groupadd --system tenda \
