@@ -127,7 +127,9 @@ describe('InventoryListPage', () => {
     renderPage(makeViewer(true))
 
     expect(screen.getAllByText('Cargando productos…').length).toBeGreaterThan(0)
-    expect(await screen.findByRole('link', { name: 'Velas de soya' })).toBeInTheDocument()
+    expect(
+      (await screen.findAllByRole('link', { name: 'Velas de soya' })).length,
+    ).toBeGreaterThan(0)
     expect(screen.getByText('Disponible 10')).toBeInTheDocument()
     expect(screen.getByText('Reservado 2')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Venta Individual' })).toBeEnabled()
@@ -154,7 +156,7 @@ describe('InventoryListPage', () => {
     })
 
     renderPage(makeViewer(true))
-    await screen.findByRole('link', { name: 'Sin stock' })
+    await screen.findAllByRole('link', { name: 'Sin stock' })
     const buttons = screen.getAllByRole('button', { name: 'Venta Individual' })
     expect(buttons).toHaveLength(3)
     for (const button of buttons) {
@@ -222,7 +224,7 @@ describe('InventoryListPage', () => {
 
     renderPage(makeViewer(false))
 
-    await screen.findByRole('link', { name: 'Velas de soya' })
+    await screen.findAllByRole('link', { name: 'Velas de soya' })
     expect(screen.queryByRole('button', { name: 'Agregar columna' })).toBeNull()
   })
 
@@ -235,7 +237,7 @@ describe('InventoryListPage', () => {
     })
 
     renderPage(makeViewer(true))
-    await screen.findByRole('link', { name: 'Velas de soya' })
+    await screen.findAllByRole('link', { name: 'Velas de soya' })
 
     expect(screen.getByText('Configuración del inventario')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Columnas' })).toBeNull()
@@ -282,7 +284,7 @@ describe('InventoryListPage', () => {
     })
 
     renderPage(makeViewer(true))
-    await screen.findByRole('link', { name: 'Velas de soya' })
+    await screen.findAllByRole('link', { name: 'Velas de soya' })
 
     expect(
       screen
@@ -302,7 +304,7 @@ describe('InventoryListPage', () => {
     })
 
     renderPage(makeViewer(true))
-    await screen.findByRole('link', { name: 'Velas de soya' })
+    await screen.findAllByRole('link', { name: 'Velas de soya' })
 
     expect(screen.getByRole('link', { name: 'Agregar producto' })).toHaveAttribute(
       'href',
@@ -318,6 +320,51 @@ describe('InventoryListPage', () => {
     expect(
       screen.queryByText('Próximamente: el asistente con foto aún no está disponible.'),
     ).not.toBeInTheDocument()
+  })
+
+  it('incluye el nombre del producto en la celda de acciones y oculta import/export en móvil', async () => {
+    mocked.fetchProducts.mockResolvedValue({
+      totalCount: 1,
+      hasNextPage: false,
+      endCursor: '',
+      products: [makeProduct()],
+    })
+
+    renderPage(makeViewer(true))
+    const nameLinks = await screen.findAllByRole('link', { name: 'Velas de soya' })
+    expect(nameLinks.length).toBeGreaterThanOrEqual(2)
+    expect(nameLinks.some((link) => link.closest('.row-actions__identity'))).toBe(true)
+    expect(screen.queryByTitle('product-1')).not.toBeInTheDocument()
+
+    expect(screen.getByRole('link', { name: 'Importar' })).toHaveClass('hide-on-mobile')
+    expect(screen.getByRole('link', { name: 'Exportar' })).toHaveClass('hide-on-mobile')
+    expect(screen.getByRole('link', { name: 'Editar' })).toHaveClass('button--secondary')
+  })
+
+  it('escribe un solo filtro de estado desde el select móvil', async () => {
+    mocked.fetchProducts.mockResolvedValue({
+      totalCount: 1,
+      hasNextPage: false,
+      endCursor: '',
+      products: [makeProduct()],
+    })
+
+    renderPage(makeViewer(true), '/app/inventario?estado=active,inactive')
+    await screen.findAllByRole('link', { name: 'Velas de soya' })
+
+    const statusFilter = screen.getByRole('combobox', { name: 'Filtrar por estado' })
+    await userEvent.selectOptions(statusFilter, 'stock:available')
+
+    await waitFor(() => {
+      expect(mocked.fetchProducts).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filter: expect.objectContaining({
+            stockStates: ['available'],
+            catalogStatuses: null,
+          }),
+        }),
+      )
+    })
   })
 
   it('expande el desglose anunciando aria-expanded y carga solo al abrir', async () => {
@@ -345,7 +392,7 @@ describe('InventoryListPage', () => {
     })
 
     renderPage(makeViewer(true))
-    await screen.findByRole('link', { name: 'Velas de soya' })
+    await screen.findAllByRole('link', { name: 'Velas de soya' })
     expect(mocked.fetchProductBreakdown).not.toHaveBeenCalled()
 
     const toggle = screen.getByRole('button', {

@@ -121,19 +121,31 @@
 .upload-field {
   border: 1px dashed #b9b5aa;
   border-radius: 14px;
+  box-sizing: border-box;
   display: grid;
   gap: 8px;
+  max-width: 100%;
+  min-width: 0;
   padding: 18px;
+  width: 100%;
 }
 
 .upload-field label {
   color: var(--ink);
   font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.upload-field input[type='file'] {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
 }
 
 .upload-field span {
   color: var(--ink-soft);
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .timeline {

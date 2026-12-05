@@ -101,10 +101,26 @@ const SORTS = [
   { value: 'createdAt', label: 'Más recientes' },
 ] as const
 
-function toggle(values: string[], value: string): string[] {
-  return values.includes(value)
-    ? values.filter((item) => item !== value)
-    : [...values, value]
+const STATUS_FILTER_OPTIONS = [
+  { value: '', label: 'Todos los estados' },
+  ...STOCK_STATES.map((state) => ({
+    value: `stock:${state.value}`,
+    label: state.label,
+  })),
+  ...CATALOG_STATUSES.map((status) => ({
+    value: `estado:${status.value}`,
+    label: status.label,
+  })),
+] as const
+
+function statusFilterValue(stockStates: string[], catalogStatuses: string[]): string {
+  if (stockStates.length === 1 && catalogStatuses.length === 0) {
+    return `stock:${stockStates[0]}`
+  }
+  if (catalogStatuses.length === 1 && stockStates.length === 0) {
+    return `estado:${catalogStatuses[0]}`
+  }
+  return ''
 }
 
 /**
@@ -289,6 +305,7 @@ export default function InventoryScreen() {
   const [catalogStatuses, setCatalogStatuses] = useState<string[]>([])
   const [sort, setSort] = useState<string>('name')
   const [filtersOpen, setFiltersOpen] = useState(false)
+  const [statusPickerOpen, setStatusPickerOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [adjusting, setAdjusting] = useState<ProductCard | null>(null)
@@ -362,6 +379,22 @@ export default function InventoryScreen() {
     setCatalogStatuses([])
   }
 
+  function applyStatusFilter(value: string) {
+    setStockStates([])
+    setCatalogStatuses([])
+    if (value.startsWith('stock:')) {
+      setStockStates([value.slice('stock:'.length)])
+    } else if (value.startsWith('estado:')) {
+      setCatalogStatuses([value.slice('estado:'.length)])
+    }
+    setStatusPickerOpen(false)
+  }
+
+  const selectedStatus = statusFilterValue(stockStates, catalogStatuses)
+  const selectedStatusLabel =
+    STATUS_FILTER_OPTIONS.find((option) => option.value === selectedStatus)?.label ??
+    'Todos los estados'
+
   return (
     <SafeAreaView edges={['left', 'right']} style={styles.safeArea}>
       <View style={styles.header}>
@@ -395,15 +428,17 @@ export default function InventoryScreen() {
           returnKeyType="search"
         />
 
+        <Pressable
+          accessibilityLabel="Filtrar por estado"
+          accessibilityRole="button"
+          onPress={() => setStatusPickerOpen(true)}
+          style={styles.statusSelect}
+        >
+          <Text style={styles.statusSelectText}>{selectedStatusLabel}</Text>
+          <Text style={styles.statusSelectChevron}>▾</Text>
+        </Pressable>
+
         <View style={styles.chips}>
-          {STOCK_STATES.map((state) => (
-            <InventoryChip
-              key={state.value}
-              label={state.label}
-              selected={stockStates.includes(state.value)}
-              onPress={() => setStockStates((current) => toggle(current, state.value))}
-            />
-          ))}
           <InventoryChip label="Filtros" onPress={() => setFiltersOpen(true)} />
           <InventoryChip
             label="Lotes y exportaciones"
@@ -491,6 +526,39 @@ export default function InventoryScreen() {
       />
 
       <Sheet
+        visible={statusPickerOpen}
+        title="Estado"
+        description="Elige un filtro de stock o catálogo."
+        onClose={() => setStatusPickerOpen(false)}
+      >
+        <View style={styles.statusOptions}>
+          {STATUS_FILTER_OPTIONS.map((option) => (
+            <Pressable
+              key={option.value || 'all'}
+              accessibilityRole="button"
+              accessibilityState={{ selected: selectedStatus === option.value }}
+              onPress={() => applyStatusFilter(option.value)}
+              style={[
+                styles.statusOption,
+                selectedStatus === option.value ? styles.statusOptionSelected : null,
+              ]}
+            >
+              <Text
+                style={[
+                  styles.statusOptionText,
+                  selectedStatus === option.value
+                    ? styles.statusOptionTextSelected
+                    : null,
+                ]}
+              >
+                {option.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      </Sheet>
+
+      <Sheet
         visible={filtersOpen}
         title="Filtros"
         description="Se aplican al instante sobre la lista."
@@ -509,32 +577,6 @@ export default function InventoryScreen() {
           </>
         }
       >
-        <Text style={styles.filterHeading}>Disponibilidad</Text>
-        <View style={styles.chips}>
-          {STOCK_STATES.map((state) => (
-            <InventoryChip
-              key={state.value}
-              label={state.label}
-              selected={stockStates.includes(state.value)}
-              onPress={() => setStockStates((current) => toggle(current, state.value))}
-            />
-          ))}
-        </View>
-
-        <Text style={styles.filterHeading}>Estado de catálogo</Text>
-        <View style={styles.chips}>
-          {CATALOG_STATUSES.map((status) => (
-            <InventoryChip
-              key={status.value}
-              label={status.label}
-              selected={catalogStatuses.includes(status.value)}
-              onPress={() =>
-                setCatalogStatuses((current) => toggle(current, status.value))
-              }
-            />
-          ))}
-        </View>
-
         <Text style={styles.filterHeading}>Ordenar por</Text>
         <View style={styles.chips}>
           {SORTS.map((option) => (
@@ -630,6 +672,35 @@ const styles = StyleSheet.create({
     minHeight: 50,
     paddingHorizontal: 14,
   },
+  statusSelect: {
+    alignItems: 'center',
+    backgroundColor: colors.surface,
+    borderColor: '#c9c6bc',
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    minHeight: 50,
+    paddingHorizontal: 14,
+  },
+  statusSelectText: { color: colors.ink, flex: 1, fontSize: 16, fontWeight: '600' },
+  statusSelectChevron: { color: colors.inkSoft, fontSize: 16, marginLeft: 8 },
+  statusOptions: { gap: 8 },
+  statusOption: {
+    backgroundColor: colors.surface,
+    borderColor: colors.line,
+    borderRadius: 12,
+    borderWidth: 1,
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+  },
+  statusOptionSelected: {
+    backgroundColor: '#e8f2ef',
+    borderColor: colors.green,
+  },
+  statusOptionText: { color: colors.ink, fontSize: 15, fontWeight: '600' },
+  statusOptionTextSelected: { color: colors.green, fontWeight: '800' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   list: { gap: 14, padding: 20, paddingBottom: 40 },
   center: { alignItems: 'center', gap: 10, paddingVertical: 24 },

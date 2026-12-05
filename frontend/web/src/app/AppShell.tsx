@@ -69,7 +69,7 @@ function AccountNav({
   }, [onAccount])
 
   return (
-    <div className={`nav-group${open ? ' is-open' : ''}`}>
+    <div className={`nav-group nav-account-desktop${open ? ' is-open' : ''}`}>
       <button
         type="button"
         className={onAccount ? 'active' : undefined}
@@ -104,6 +104,53 @@ function AccountNav({
               <span>{section.label}</span>
             </NavLink>
           ))}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function MobileMoreNav({ canManage, isStaff }: { canManage: boolean; isStaff: boolean }) {
+  const location = useLocation()
+  const [open, setOpen] = useState(false)
+  const onAccount = location.pathname.startsWith('/app/cuenta')
+  const onPlatform = location.pathname.startsWith('/app/plataforma')
+  const sections = canManage
+    ? accountSections
+    : accountSections.filter((section) => section.to.endsWith('/perfil'))
+
+  useEffect(() => {
+    setOpen(false)
+  }, [location.pathname])
+
+  return (
+    <div className={`nav-group nav-mobile-more${open ? ' is-open' : ''}`}>
+      <button
+        type="button"
+        className={onAccount || onPlatform ? 'active' : undefined}
+        aria-expanded={open}
+        aria-controls="mobile-more-menu"
+        title="Más"
+        onClick={() => setOpen((current) => !current)}
+      >
+        <span className="nav-icon">
+          <SectionIcon name="ellipsis" />
+        </span>
+        <span>Más</span>
+      </button>
+      {open ? (
+        <div className="nav-group__menu" id="mobile-more-menu">
+          <p className="nav-group__heading">Cuenta</p>
+          {sections.map((section) => (
+            <NavLink key={section.to} to={section.to} end={section.end}>
+              <span>{section.label}</span>
+            </NavLink>
+          ))}
+          {isStaff ? (
+            <NavLink to="/app/plataforma" className="nav-mobile-more__platform">
+              <span>Plataforma</span>
+            </NavLink>
+          ) : null}
         </div>
       ) : null}
     </div>
@@ -241,6 +288,13 @@ export function ApplicationShell() {
                 <span>Plataforma</span>
               </NavLink>
             ) : null}
+            <MobileMoreNav
+              canManage={
+                data.membership.role === 'owner' ||
+                data.membership.permissions.manageSensitiveConfiguration
+              }
+              isStaff={data.viewer.isStaff}
+            />
           </nav>
           <Link
             className="app-sidebar__account"

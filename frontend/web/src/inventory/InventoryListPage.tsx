@@ -78,6 +78,19 @@ function readList(params: URLSearchParams, key: string): string[] {
   return raw ? raw.split(',').filter(Boolean) : []
 }
 
+function mobileStatusFilterValue(
+  stockStates: string[],
+  catalogStatuses: string[],
+): string {
+  if (stockStates.length === 1 && catalogStatuses.length === 0) {
+    return `stock:${stockStates[0]}`
+  }
+  if (catalogStatuses.length === 1 && stockStates.length === 0) {
+    return `estado:${catalogStatuses[0]}`
+  }
+  return ''
+}
+
 function toggleValue(values: string[], value: string): string[] {
   return values.includes(value)
     ? values.filter((item) => item !== value)
@@ -208,32 +221,41 @@ function buildColumns(
     enableHiding: false,
     meta: { cellClassName: 'cell-actions-sticky' },
     cell: ({ row }) => {
-      const sellable = canGenerateSale(row.original)
+      const product = row.original
+      const sellable = canGenerateSale(product)
       return (
         <div className="row-actions">
-          <button
-            className="button button--primary button--compact"
-            type="button"
-            disabled={!sellable}
-            title={
-              sellable
-                ? 'Generar una venta individual de este producto'
-                : 'Requiere producto activo, stock disponible y precio de venta'
-            }
-            onClick={() => onSell(row.original)}
-          >
-            Venta Individual
-          </button>
-          <button
-            className="button button--secondary button--compact"
-            type="button"
-            onClick={() => onAdjust(row.original)}
-          >
-            Ajustar stock
-          </button>
-          <Link className="text-link" to={`/app/inventario/${row.original.id}/editar`}>
-            Editar
-          </Link>
+          <div className="row-actions__identity">
+            <Link to={`/app/inventario/${product.id}`}>{product.name}</Link>
+          </div>
+          <div className="row-actions__buttons">
+            <button
+              className="button button--primary button--compact"
+              type="button"
+              disabled={!sellable}
+              title={
+                sellable
+                  ? 'Generar una venta individual de este producto'
+                  : 'Requiere producto activo, stock disponible y precio de venta'
+              }
+              onClick={() => onSell(product)}
+            >
+              Venta Individual
+            </button>
+            <button
+              className="button button--secondary button--compact"
+              type="button"
+              onClick={() => onAdjust(product)}
+            >
+              Ajustar stock
+            </button>
+            <Link
+              className="button button--secondary button--compact"
+              to={`/app/inventario/${product.id}/editar`}
+            >
+              Editar
+            </Link>
+          </div>
         </div>
       )
     },
@@ -344,11 +366,14 @@ export function InventoryListPage() {
             <Link className="button button--secondary" to="/app/inventario/nuevo">
               Agregar producto
             </Link>
-            <Link className="button button--secondary" to="/app/inventario/importar">
+            <Link
+              className="button button--secondary hide-on-mobile"
+              to="/app/inventario/importar"
+            >
               Importar
             </Link>
             <Link
-              className="button button--secondary"
+              className="button button--secondary hide-on-mobile"
               to={`/app/inventario/exportaciones?${params.toString()}`}
             >
               Exportar
@@ -435,6 +460,43 @@ export function InventoryListPage() {
               <option value="available:asc">Menos disponibles</option>
               <option value="salePrice:desc">Precio de venta mayor</option>
               <option value="createdAt:desc">Más recientes</option>
+            </select>
+
+            <label className="sr-only" htmlFor="inventory-status-filter">
+              Filtrar por estado
+            </label>
+            <select
+              id="inventory-status-filter"
+              className="inventory-status-select"
+              value={mobileStatusFilterValue(stockStates, catalogStatuses)}
+              onChange={(event) => {
+                const value = event.target.value
+                updateParams((next) => {
+                  next.delete('stock')
+                  next.delete('estado')
+                  if (value.startsWith('stock:')) {
+                    next.set('stock', value.slice('stock:'.length))
+                  } else if (value.startsWith('estado:')) {
+                    next.set('estado', value.slice('estado:'.length))
+                  }
+                })
+              }}
+            >
+              <option value="">Todos los estados</option>
+              <optgroup label="Stock">
+                {STOCK_STATES.map((state) => (
+                  <option key={state.value} value={`stock:${state.value}`}>
+                    {state.label}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Catálogo">
+                {CATALOG_STATUSES.map((status) => (
+                  <option key={status.value} value={`estado:${status.value}`}>
+                    {status.label}
+                  </option>
+                ))}
+              </optgroup>
             </select>
 
             <div className="chip-row" role="group" aria-label="Filtros de inventario">

@@ -1108,6 +1108,7 @@
     var(--paper);
   color: var(--ink);
   min-height: 100vh;
+  overflow-x: clip;
 }
 
 .public-order-header,
@@ -1214,6 +1215,15 @@
 .public-proof-upload {
   display: grid;
   gap: 16px;
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+
+.public-proof-upload > p {
+  margin: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 
 .public-summary,
@@ -1679,6 +1689,8 @@
   display: grid;
   gap: 22px;
   grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.65fr);
+  max-width: 100%;
+  min-width: 0;
 }
 
 .public-offer-split {
@@ -1687,6 +1699,8 @@
   gap: 22px;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   margin-bottom: 24px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .public-offer-split .bank-instructions {
@@ -1697,8 +1711,11 @@
   background: #fbfaf6;
   border: 1px solid var(--line);
   border-radius: 14px;
+  box-sizing: border-box;
   display: grid;
   gap: 16px;
+  max-width: 100%;
+  min-width: 0;
   padding: 18px;
 }
 
@@ -1738,13 +1755,22 @@
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 22px;
-  padding: clamp(20px, 4vw, 30px);
+  box-sizing: border-box;
   margin-top: 12px;
+  max-width: 100%;
+  min-width: 0;
+  padding: clamp(20px, 4vw, 30px);
 }
 
 .public-checkout-card > header,
 .public-proof-card > p {
   margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+
+.public-proof-card .button--wide {
+  box-sizing: border-box;
+  max-width: 100%;
 }
 
 .public-form-grid {
@@ -1879,9 +1905,12 @@
   background: #fbfaf6;
   border: 1px solid var(--line);
   border-radius: 14px;
+  box-sizing: border-box;
   display: grid;
   gap: 16px;
   margin-bottom: 20px;
+  max-width: 100%;
+  min-width: 0;
   padding: 18px;
 }
 
@@ -1914,7 +1943,8 @@
   border-radius: 12px;
   display: grid;
   gap: 4px 12px;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: 0;
   padding: 12px 14px;
 }
 
@@ -1931,6 +1961,7 @@
   grid-column: 1 / -1;
   justify-content: space-between;
   margin: 0;
+  min-width: 0;
 }
 
 .bank-details-list__row dd span {

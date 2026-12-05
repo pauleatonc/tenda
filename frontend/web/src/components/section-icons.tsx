@@ -7,6 +7,7 @@ export type SectionIconName =
   | 'shipping'
   | 'balances'
   | 'more'
+  | 'ellipsis'
   | 'platform'
   | 'bell'
   | 'search'
@@ -59,6 +60,13 @@ const marks: Record<SectionIconName, ReactNode> = {
       <rect x="13.5" y="3.5" width="7" height="7" rx="1.6" />
       <rect x="3.5" y="13.5" width="7" height="7" rx="1.6" />
       <rect x="13.5" y="13.5" width="7" height="7" rx="1.6" />
+    </>
+  ),
+  ellipsis: (
+    <>
+      <circle cx="6" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="18" cy="12" r="1.5" fill="currentColor" stroke="none" />
     </>
   ),
   platform: (

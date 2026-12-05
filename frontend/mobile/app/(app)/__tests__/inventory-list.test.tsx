@@ -105,6 +105,36 @@ describe('Inventario mobile', () => {
     expect(screen.queryByText('Producto')).toBeNull()
   })
 
+  it('filtra por un solo estado desde el selector', async () => {
+    mocked.fetchProducts.mockResolvedValue({
+      totalCount: 1,
+      hasNextPage: false,
+      endCursor: '',
+      products: [makeProduct()],
+    })
+
+    await renderScreen(<InventoryScreen />)
+    await screen.findByText('Velas de soya')
+
+    expect(screen.getByLabelText('Filtrar por estado')).toBeOnTheScreen()
+    expect(screen.queryByText('Sin unidades')).toBeNull()
+
+    await fireEvent.press(screen.getByLabelText('Filtrar por estado'))
+    expect(await screen.findByText('Todos los estados')).toBeOnTheScreen()
+    await fireEvent.press(screen.getByText('Sin unidades'))
+
+    await waitFor(() => {
+      expect(mocked.fetchProducts).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filter: expect.objectContaining({
+            stockStates: ['out_of_stock'],
+            catalogStatuses: null,
+          }),
+        }),
+      )
+    })
+  })
+
   it('muestra descripciones de texto corto sin dejar que rompan la tarjeta', async () => {
     mocked.fetchInventorySchema.mockResolvedValue({
       inventoryId: 'inv-1',

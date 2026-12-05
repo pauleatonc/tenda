@@ -477,6 +477,21 @@
   gap: 10px;
 }
 
+.row-actions__identity {
+  display: none;
+}
+
+.row-actions__buttons {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.inventory-status-select {
+  display: none;
+}
+
 .generate-sale-price {
   margin: 16px 0 0;
 }
@@ -1203,4 +1218,94 @@
 .inventory-summary__alerts span {
   color: #765c17;
   font-size: 13px;
+}
+
+@media (max-width: 580px) {
+  .inventory-page .page-heading__actions {
+    display: grid;
+    gap: 10px;
+    width: 100%;
+  }
+
+  .inventory-page .page-heading__actions .button {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .inventory-page .hide-on-mobile {
+    display: none;
+  }
+
+  .inventory-toolbar__row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .inventory-toolbar__row > select {
+    width: 100%;
+  }
+
+  .inventory-status-select {
+    display: block;
+  }
+
+  .inventory-toolbar__row .chip-row {
+    display: none;
+  }
+
+  .inventory-page .data-table th.cell-actions-sticky,
+  .inventory-page .data-table td.cell-actions-sticky {
+    min-width: min(85vw, 320px);
+    white-space: normal;
+  }
+
+  .row-actions {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .row-actions__identity {
+    display: grid;
+    min-width: 0;
+  }
+
+  .row-actions__identity a {
+    color: var(--ink);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  /* Segmented action group: no gaps, shared edges, outer corners only. */
+  .row-actions__buttons {
+    flex-wrap: nowrap;
+    gap: 0;
+    width: 100%;
+  }
+
+  .row-actions__buttons > .button {
+    flex: 1 1 0;
+    font-size: 12px;
+    min-width: 0;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+
+  .row-actions__buttons > .button:not(:first-child) {
+    margin-left: -1px;
+  }
+
+  .row-actions__buttons > .button:first-child {
+    border-bottom-right-radius: 0;
+    border-top-right-radius: 0;
+  }
+
+  .row-actions__buttons > .button:not(:first-child):not(:last-child) {
+    border-radius: 0;
+  }
+
+  .row-actions__buttons > .button:last-child {
+    border-bottom-left-radius: 0;
+    border-top-left-radius: 0;
+  }
 }
