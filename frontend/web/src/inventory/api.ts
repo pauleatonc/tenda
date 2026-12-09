@@ -48,6 +48,7 @@ import {
 } from '@tenda/api-client'
 
 import { graphqlRequest, request, uploadBinary } from '../lib/http'
+import { isImageUploadPurpose, prepareImageForUpload } from '../lib/prepareImageUpload'
 
 export type CustomField = OperationCustomFieldDefinitionFragment
 export type ProductMedia = Omit<OperationProductMediaFragment, 'createdAt'> & {
@@ -368,6 +369,9 @@ export async function uploadPrivateFile(
     | 'organisation_logo',
   onProgress?: (percentage: number) => void,
 ): Promise<string> {
+  const uploadFile = isImageUploadPurpose(purpose)
+    ? await prepareImageForUpload(file)
+    : file
   const prepared = await request<{
     assetId: string
     uploadUrl: string
@@ -377,12 +381,12 @@ export async function uploadPrivateFile(
     method: 'POST',
     body: JSON.stringify({
       purpose,
-      fileName: file.name,
-      contentType: file.type,
-      size: file.size,
+      fileName: uploadFile.name,
+      contentType: uploadFile.type,
+      size: uploadFile.size,
     }),
   })
-  await uploadBinary(prepared.uploadUrl, file, prepared.headers, onProgress)
+  await uploadBinary(prepared.uploadUrl, uploadFile, prepared.headers, onProgress)
   const completed = await request<{ assetId: string; status: string }>(
     '/api/v1/media/uploads/complete',
     {

@@ -45,6 +45,7 @@ import {
   type ProductDescriptionOption,
   type ProductImageCandidate,
 } from '../../../lib/inventory-api'
+import { mapPool } from '../../../lib/mapPool'
 import {
   pickProductImage,
   takeProductImage,
@@ -296,9 +297,11 @@ export default function ProductFormScreen() {
         idempotencyKey,
       })
       try {
-        for (const [index, photo] of photos.entries()) {
-          const assetId =
-            isAssisted || !photo.assetId ? await uploadProductImage(photo) : photo.assetId
+        const assetIds = await mapPool(photos, 3, async (photo) => {
+          if (!isAssisted && photo.assetId) return photo.assetId
+          return uploadProductImage(photo)
+        })
+        for (const [index, assetId] of assetIds.entries()) {
           await attachProductMedia(created.product.id, assetId, index === 0)
         }
       } catch {

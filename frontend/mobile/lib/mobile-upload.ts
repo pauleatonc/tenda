@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker'
 
 import { MobileApiError, authenticatedRequest, getStoredToken } from './auth-api'
+import { prepareImageForUpload } from './prepareImageUpload'
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:8000'
 
@@ -85,6 +86,7 @@ export async function uploadPrivateImage(
   purpose: 'product_image' | 'image_search' | 'profile_photo' | 'organisation_logo',
   onProgress?: (percentage: number) => void,
 ): Promise<string> {
+  const uploadImage = await prepareImageForUpload(image)
   const prepared = await authenticatedRequest<{
     assetId: string
     uploadUrl: string
@@ -94,12 +96,12 @@ export async function uploadPrivateImage(
     method: 'POST',
     body: JSON.stringify({
       purpose,
-      fileName: image.fileName,
-      contentType: image.contentType,
-      size: image.size,
+      fileName: uploadImage.fileName,
+      contentType: uploadImage.contentType,
+      size: uploadImage.size,
     }),
   })
-  const blob = await (await fetch(image.uri)).blob()
+  const blob = await (await fetch(uploadImage.uri)).blob()
   const headers = { ...prepared.headers }
   const isLocalAdapter = prepared.uploadUrl.startsWith(API_URL)
   if (isLocalAdapter) {

@@ -11,6 +11,7 @@ import { AnalyticsEvents, getAnalytics } from '../analytics'
 import { markActivationFlag } from '../analytics/activation'
 import { FormErrorSummary, SearchField } from '../components/ui'
 import { TendaApiError, newIdempotencyKey } from '../lib/http'
+import { mapPool } from '../lib/mapPool'
 import {
   attachProductMedia,
   createProduct,
@@ -279,13 +280,13 @@ export function ProductFormPage({
         idempotencyKey,
       })
       try {
-        for (const [index, photo] of photos.entries()) {
-          // Assisted search uploads land in a temporary R2 bucket; catalog
-          // photos must be re-uploaded as permanent product_image assets.
-          const assetId =
-            isAssisted || !photo.assetId
-              ? await uploadPrivateFile(photo.file, 'product_image')
-              : photo.assetId
+        // Assisted search uploads land in a temporary R2 bucket; catalog
+        // photos must be re-uploaded as permanent product_image assets.
+        const assetIds = await mapPool(photos, 3, async (photo) => {
+          if (!isAssisted && photo.assetId) return photo.assetId
+          return uploadPrivateFile(photo.file, 'product_image')
+        })
+        for (const [index, assetId] of assetIds.entries()) {
           await attachProductMedia(created.product.id, assetId, index === 0)
         }
       } catch {
