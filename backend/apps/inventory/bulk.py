@@ -1014,6 +1014,7 @@ def _export_rows(context: TenantContext, job: InventoryExport) -> tuple[list[str
         "Disponible",
         "Precio compra",
         "Precio venta",
+        "Fecha de creación",
         *[field.label for field in fields],
     ]
     rows: list[list[Any]] = []
@@ -1031,6 +1032,7 @@ def _export_rows(context: TenantContext, job: InventoryExport) -> tuple[list[str
                 int(getattr(product, "available", 0)),
                 str(product.purchase_price) if product.purchase_price is not None else "",
                 str(product.sale_price) if product.sale_price is not None else "",
+                _json_cell(product.created_at),
                 *[_json_cell((product.extra_attributes or {}).get(field.key)) for field in fields],
             ]
         )

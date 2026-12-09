@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 
 import { MobileEmptyState } from '../../../components/app-ui'
+import { AuthImage } from '../../../components/auth-image'
 import { PrimaryButton, colors } from '../../../components/auth-ui'
 import { GenerateSaleSheet } from '../../../components/generate-sale-sheet'
 import { InventoryChip, Sheet } from '../../../components/inventory-ui'
@@ -202,11 +203,21 @@ function ProductListItem({
       <View style={styles.cardHead}>
         <Link href={`/inventario/${product.id}`} asChild>
           <Pressable accessibilityRole="link" style={styles.cardTitleArea}>
-            <Text style={styles.cardTitle}>{product.name}</Text>
-            <Text style={styles.muted}>
-              {formatPrice(product.salePrice)} · {formatQuantity(product.stock.onHand)} en
-              total
-            </Text>
+            <View style={styles.cardIdentity}>
+              <View style={styles.productThumb} accessibilityElementsHidden>
+                <AuthImage
+                  uri={product.primaryImage?.thumbnailUrl}
+                  style={styles.productThumbImage}
+                />
+              </View>
+              <View style={styles.cardTitleCopy}>
+                <Text style={styles.cardTitle}>{product.name}</Text>
+                <Text style={styles.muted}>
+                  {formatPrice(product.salePrice)} ·{' '}
+                  {formatQuantity(product.stock.onHand)} en total
+                </Text>
+              </View>
+            </View>
           </Pressable>
         </Link>
         <Pressable
@@ -708,7 +719,19 @@ const styles = StyleSheet.create({
     padding: 18,
   },
   cardHead: { flexDirection: 'row', gap: 12, justifyContent: 'space-between' },
-  cardTitleArea: { flex: 1, flexShrink: 1, gap: 4, minHeight: 44, minWidth: 0 },
+  cardTitleArea: { flex: 1, flexShrink: 1, minHeight: 44, minWidth: 0 },
+  cardIdentity: { alignItems: 'flex-start', flexDirection: 'row', gap: 12, minWidth: 0 },
+  cardTitleCopy: { flex: 1, flexShrink: 1, gap: 4, minWidth: 0 },
+  productThumb: {
+    backgroundColor: '#edf1ef',
+    borderColor: colors.line,
+    borderRadius: 10,
+    borderWidth: 1,
+    height: 52,
+    overflow: 'hidden',
+    width: 52,
+  },
+  productThumbImage: { height: '100%', width: '100%' },
   cardTitle: { color: colors.ink, flexShrink: 1, fontSize: 18, fontWeight: '800' },
   attributeList: { gap: 8, minWidth: 0 },
   attributeRow: { gap: 2, minWidth: 0 },

@@ -209,6 +209,60 @@ def test_product_media_graphql_urls_use_content_endpoint() -> None:
     assert content.status_code == 200
 
 
+def test_products_list_exposes_primary_image_thumbnail() -> None:
+    fake_object_storage.clear()
+    email = "list-primary-image@example.com"
+    context = context_for(email)
+    product = create_product(context=context, name="Maceta").product
+    bare = create_product(context=context, name="Sin foto").product
+    asset = uploaded_asset(
+        context,
+        purpose=MediaAsset.Purpose.PRODUCT_IMAGE,
+        name="maceta.png",
+        content_type="image/png",
+        content=rgb_image_bytes(),
+    )
+    attach_product_media(
+        context=context,
+        product_id=product.public_id,
+        asset_id=asset.public_id,
+        make_primary=True,
+    )
+    client = Client()
+    login = client.post(
+        "/api/v1/auth/login",
+        data=json.dumps({"email": email, "password": "Correct-Horse-Battery-42"}),
+        content_type="application/json",
+    )
+    assert login.status_code == 200
+    response = client.post(
+        "/graphql/",
+        data=json.dumps(
+            {
+                "query": """
+                  query {
+                    products {
+                      nodes {
+                        id
+                        primaryImage { assetId thumbnailUrl url }
+                      }
+                    }
+                  }
+                """
+            }
+        ),
+        content_type="application/json",
+    )
+    body = response.json()
+    assert "errors" not in body, body
+    by_id = {node["id"]: node for node in body["data"]["products"]["nodes"]}
+    with_photo = by_id[str(product.public_id)]["primaryImage"]
+    assert with_photo["assetId"] == str(asset.public_id)
+    assert with_photo["thumbnailUrl"].endswith("variant=thumbnail")
+    assert with_photo["url"].endswith("variant=medium")
+    assert by_id[str(bare.public_id)]["primaryImage"] is None
+
+
 def test_import_keeps_valid_rows_reports_errors_and_replays_without_duplicates() -> None:
     fake_object_storage.clear()
     context = context_for("import-owner@example.com")
@@ -351,9 +405,12 @@ def test_xlsx_import_and_export_preserve_integral_inventory_values() -> None:
     exported_sheet = exported_workbook.active
     assert exported_sheet is not None
     rows = list(exported_sheet.iter_rows(values_only=True))
+    assert rows[0][10] == "Fecha de creación"
     assert rows[1][0] == "Tazón"
     assert rows[1][5] == 7
     assert rows[1][9] == "12990"
+    product = Product.objects.get(inventory=context.inventory, name="Tazón")
+    assert rows[1][10] == product.created_at.isoformat()
 
 
 def test_import_template_roundtrip_creates_products_from_canonical_headers() -> None:

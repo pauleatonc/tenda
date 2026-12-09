@@ -460,6 +460,12 @@ export function ProductDetailPage() {
                 />
                 <small className="field__hint">Hasta 2500 caracteres.</small>
               </div>
+              <dl className="product-detail__meta">
+                <div>
+                  <dt>Creado</dt>
+                  <dd>{formatDate(product.createdAt)}</dd>
+                </div>
+              </dl>
             </div>
           ) : (
             <dl className="product-detail__meta">
@@ -478,6 +484,10 @@ export function ProductDetailPage() {
                 <dd className="product-detail__prose product-detail__prose--marketing">
                   {product.marketingDescription || 'Sin copy de marketing.'}
                 </dd>
+              </div>
+              <div>
+                <dt>Creado</dt>
+                <dd>{formatDate(product.createdAt)}</dd>
               </div>
             </dl>
           )}
@@ -528,10 +538,6 @@ export function ProductDetailPage() {
                   <dt>Reservado</dt>
                   <dd>{formatQuantity(product.stock.reserved)}</dd>
                 </div>
-                <div>
-                  <dt>Creado</dt>
-                  <dd>{formatDate(product.createdAt)}</dd>
-                </div>
               </dl>
             </div>
           ) : (
@@ -555,10 +561,6 @@ export function ProductDetailPage() {
               <div>
                 <dt>Precio de venta ref.</dt>
                 <dd>{formatPrice(product.salePrice)}</dd>
-              </div>
-              <div>
-                <dt>Creado</dt>
-                <dd>{formatDate(product.createdAt)}</dd>
               </div>
             </dl>
           )}

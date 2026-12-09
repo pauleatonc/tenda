@@ -51,6 +51,8 @@ function productPage(available = 5) {
         lowStockThreshold: null,
         effectiveLowStockThreshold: 5,
         archivedAt: null,
+        createdAt: '2026-08-01T12:00:00Z',
+        primaryImage: null,
         stock: { onHand: 7, reserved: 2, available, activeFulfilment: 0 },
       },
     ],

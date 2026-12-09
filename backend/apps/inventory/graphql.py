@@ -15,6 +15,7 @@ import graphene
 from django.db.models import Q
 from graphql import GraphQLResolveInfo
 
+from apps.media_assets.models import MediaAsset
 from apps.media_assets.services import asset_content_url
 from tenda.errors import DomainError, ResourceNotFound
 from tenda.graphql import context_from_info, graphql_error, request_from_info
@@ -196,6 +197,26 @@ class ProductStockType(graphene.ObjectType):  # type: ignore[misc]
         return int(getattr(root, "active_fulfilment", 0))
 
 
+class ProductPrimaryImageType(graphene.ObjectType):  # type: ignore[misc]
+    """List-friendly primary photo without loading the full media gallery."""
+
+    asset_id = graphene.ID(required=True)
+    url = graphene.String(required=True)
+    thumbnail_url = graphene.String(required=True)
+
+    @staticmethod
+    def resolve_asset_id(root: MediaAsset, _info: GraphQLResolveInfo) -> str:
+        return str(root.public_id)
+
+    @staticmethod
+    def resolve_url(root: MediaAsset, _info: GraphQLResolveInfo) -> str:
+        return asset_content_url(root, variant="medium") or ""
+
+    @staticmethod
+    def resolve_thumbnail_url(root: MediaAsset, _info: GraphQLResolveInfo) -> str:
+        return asset_content_url(root, variant="thumbnail") or ""
+
+
 class ProductMediaType(graphene.ObjectType):  # type: ignore[misc]
     asset_id = graphene.ID(required=True)
     url = graphene.String(required=True)
@@ -264,6 +285,7 @@ class ProductType(graphene.ObjectType):  # type: ignore[misc]
     stock = graphene.Field(ProductStockType, required=True)
     low_stock_threshold = graphene.Int()
     effective_low_stock_threshold = graphene.Int(required=True)
+    primary_image = graphene.Field(ProductPrimaryImageType)
     media = graphene.List(graphene.NonNull(ProductMediaType), required=True)
     created_at = graphene.DateTime(required=True)
     updated_at = graphene.DateTime(required=True)
@@ -272,6 +294,10 @@ class ProductType(graphene.ObjectType):  # type: ignore[misc]
     @staticmethod
     def resolve_id(root: Product, _info: GraphQLResolveInfo) -> str:
         return str(root.public_id)
+
+    @staticmethod
+    def resolve_primary_image(root: Product, _info: GraphQLResolveInfo) -> MediaAsset | None:
+        return root.primary_image
 
     @staticmethod
     def resolve_purchase_price(root: Product, _info: GraphQLResolveInfo) -> str | None:

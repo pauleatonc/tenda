@@ -38,6 +38,8 @@ function makeProduct(overrides: Partial<ProductRow> = {}): ProductRow {
     lowStockThreshold: null,
     effectiveLowStockThreshold: 5,
     archivedAt: null,
+    createdAt: '2026-08-01T12:00:00Z',
+    primaryImage: null,
     stock: { onHand: 12, reserved: 2, available: 10, activeFulfilment: 0 },
     ...overrides,
   }
@@ -121,7 +123,15 @@ describe('InventoryListPage', () => {
       totalCount: 1,
       hasNextPage: false,
       endCursor: '',
-      products: [makeProduct()],
+      products: [
+        makeProduct({
+          primaryImage: {
+            assetId: 'asset-1',
+            url: '/api/v1/media/asset-1/content?variant=medium',
+            thumbnailUrl: '/api/v1/media/asset-1/content?variant=thumbnail',
+          },
+        }),
+      ],
     })
 
     renderPage(makeViewer(true))
@@ -130,6 +140,7 @@ describe('InventoryListPage', () => {
     expect(
       (await screen.findAllByRole('link', { name: 'Velas de soya' })).length,
     ).toBeGreaterThan(0)
+    expect(document.querySelector('.product-thumb')).toBeInTheDocument()
     expect(screen.getByText('Disponible 10')).toBeInTheDocument()
     expect(screen.getByText('Reservado 2')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Venta Individual' })).toBeEnabled()
@@ -252,7 +263,14 @@ describe('InventoryListPage', () => {
     expect(screen.getByRole('heading', { name: 'Columnas' })).toBeInTheDocument()
     expect(screen.getByRole('checkbox', { name: 'Marca' })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: 'Descripción' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Fecha de creación' })).not.toBeChecked()
     expect(screen.getByRole('button', { name: 'Agregar columna' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Fecha de creación' }))
+    expect(screen.getByRole('checkbox', { name: 'Fecha de creación' })).toBeChecked()
+    expect(
+      screen.getByRole('columnheader', { name: 'Fecha de creación' }),
+    ).toBeInTheDocument()
   })
 
   it('muestra columnas de texto corto con clamp para no romper la grilla', async () => {

@@ -12,6 +12,12 @@ fragment ProductRow on ProductType {
   lowStockThreshold
   effectiveLowStockThreshold
   archivedAt
+  createdAt
+  primaryImage {
+    assetId
+    url
+    thumbnailUrl
+  }
   stock {
     onHand
     reserved

@@ -11,6 +11,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 
 import type { ViewerPayload } from '../auth/api'
+import { AuthenticatedImage } from '../components/AuthenticatedImage'
 import { EmptyState, SearchField, StatusChip } from '../components/ui'
 import { TendaApiError } from '../lib/http'
 import {
@@ -30,6 +31,7 @@ import { InventoryThresholdSetting } from './StockThresholdSettings'
 import {
   catalogStatusLabels,
   formatAttribute,
+  formatDate,
   formatPrice,
   formatQuantity,
 } from './format'
@@ -100,9 +102,11 @@ function toggleValue(values: string[], value: string): string[] {
 function loadVisibility(): ColumnVisibilityState {
   try {
     const raw = window.localStorage.getItem(VISIBILITY_STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as ColumnVisibilityState) : {}
+    const stored = raw ? (JSON.parse(raw) as ColumnVisibilityState) : {}
+    // Optional metadata column: off until the shop turns it on.
+    return { createdAt: false, ...stored }
   } catch {
-    return {}
+    return { createdAt: false }
   }
 }
 
@@ -144,8 +148,21 @@ function buildColumns(
       enableHiding: false,
       cell: ({ row }) => (
         <div className="product-cell">
-          <Link to={`/app/inventario/${row.original.id}`}>{row.original.name}</Link>
-          <StockChips product={row.original} />
+          <div className="product-cell__identity">
+            <span className="product-thumb" aria-hidden="true">
+              {row.original.primaryImage ? (
+                <AuthenticatedImage
+                  src={row.original.primaryImage.thumbnailUrl}
+                  alt=""
+                  className="product-thumb__image"
+                />
+              ) : null}
+            </span>
+            <div className="product-cell__copy">
+              <Link to={`/app/inventario/${row.original.id}`}>{row.original.name}</Link>
+              <StockChips product={row.original} />
+            </div>
+          </div>
         </div>
       ),
     },
@@ -196,6 +213,12 @@ function buildColumns(
       header: 'Precio compra ref.',
       accessorFn: (row) => row.purchasePrice,
       cell: ({ row }) => formatPrice(row.original.purchasePrice),
+    },
+    {
+      id: 'createdAt',
+      header: 'Fecha de creación',
+      accessorFn: (row) => row.createdAt,
+      cell: ({ row }) => formatDate(row.original.createdAt),
     },
   ]
 

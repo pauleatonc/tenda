@@ -45,6 +45,8 @@ const product: ProductRow = {
   lowStockThreshold: null,
   effectiveLowStockThreshold: 5,
   archivedAt: null,
+  createdAt: '2026-08-01T12:00:00Z',
+  primaryImage: null,
   stock: { onHand: 12, reserved: 0, available: 12, activeFulfilment: 0 },
 }
 

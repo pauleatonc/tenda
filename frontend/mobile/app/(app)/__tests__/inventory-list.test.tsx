@@ -65,6 +65,8 @@ function makeProduct(overrides: Partial<ProductCard> = {}): ProductCard {
     lowStockThreshold: null,
     effectiveLowStockThreshold: 5,
     archivedAt: null,
+    createdAt: '2026-08-01T12:00:00Z',
+    primaryImage: null,
     stock: { onHand: 12, reserved: 2, available: 10, activeFulfilment: 0 },
     ...overrides,
   }

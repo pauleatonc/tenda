@@ -622,6 +622,7 @@ type ProductType {
   stock: ProductStockType!
   lowStockThreshold: Int
   effectiveLowStockThreshold: Int!
+  primaryImage: ProductPrimaryImageType
   media: [ProductMediaType!]!
   createdAt: DateTime!
   updatedAt: DateTime!
@@ -633,6 +634,15 @@ type ProductStockType {
   reserved: Int!
   available: Int!
   activeFulfilment: Int!
+}
+
+"""
+List-friendly primary photo without loading the full media gallery.
+"""
+type ProductPrimaryImageType {
+  assetId: ID!
+  url: String!
+  thumbnailUrl: String!
 }
 
 type ProductMediaType {
