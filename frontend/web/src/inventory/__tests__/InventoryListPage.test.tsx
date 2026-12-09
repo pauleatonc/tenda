@@ -338,7 +338,7 @@ describe('InventoryListPage', () => {
 
     expect(screen.getByRole('link', { name: 'Importar' })).toHaveClass('hide-on-mobile')
     expect(screen.getByRole('link', { name: 'Exportar' })).toHaveClass('hide-on-mobile')
-    expect(screen.getByRole('link', { name: 'Editar' })).toHaveClass('button--secondary')
+    expect(screen.queryByRole('link', { name: 'Editar' })).not.toBeInTheDocument()
   })
 
   it('escribe un solo filtro de estado desde el select móvil', async () => {

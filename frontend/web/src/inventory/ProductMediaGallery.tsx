@@ -129,23 +129,23 @@ export function ProductMediaGallery({
             .map((item) => (
               <li key={item.assetId}>
                 <AuthenticatedImage src={item.url} alt={item.originalName} />
-                <div>
+                <div className="product-media__meta">
                   <strong>{item.isPrimary ? 'Foto principal' : item.originalName}</strong>
-                  <div className="row-actions">
+                  <div className="product-media__actions">
                     {!item.isPrimary ? (
                       <button
-                        className="text-link"
+                        className="button button--secondary button--compact"
                         type="button"
-                        disabled={primary.isPending}
+                        disabled={primary.isPending || archived}
                         onClick={() => primary.mutate(item.assetId)}
                       >
                         Usar como principal
                       </button>
                     ) : null}
                     <button
-                      className="text-link text-link--danger"
+                      className="button button--danger button--compact"
                       type="button"
-                      disabled={remove.isPending}
+                      disabled={remove.isPending || archived}
                       onClick={() => {
                         if (window.confirm('¿Eliminar esta foto del producto?')) {
                           remove.mutate(item.assetId)

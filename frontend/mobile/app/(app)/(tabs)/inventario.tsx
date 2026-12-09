@@ -288,11 +288,6 @@ function ProductListItem({
         >
           <Text style={styles.secondaryActionText}>Ajustar stock</Text>
         </Pressable>
-        <Link href={`/inventario/producto?id=${product.id}`} asChild>
-          <Pressable accessibilityRole="link" style={styles.secondaryAction}>
-            <Text style={styles.secondaryActionText}>Editar</Text>
-          </Pressable>
-        </Link>
       </View>
     </View>
   )

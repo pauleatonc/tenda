@@ -534,6 +534,36 @@ describe('ProductDetailPage', () => {
     expect(await screen.findByText('Listado')).toBeInTheDocument()
   })
 
+  it('habilita la edición en la ficha y guarda los cambios', async () => {
+    mocked.updateProduct.mockResolvedValue({ ...product, name: 'Velas de coco' })
+
+    renderWithRouter(
+      <ProductDetailPage />,
+      '/app/inventario/product-1',
+      '/app/inventario/:productId',
+    )
+
+    expect(
+      await screen.findByRole('heading', { name: 'Velas de soya' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Ficha' })).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    const nameInput = screen.getByLabelText('Nombre')
+    await userEvent.clear(nameInput)
+    await userEvent.type(nameInput, 'Velas de coco')
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+    await waitFor(() => {
+      expect(mocked.updateProduct).toHaveBeenCalledWith(
+        expect.objectContaining({
+          productId: 'product-1',
+          name: 'Velas de coco',
+        }),
+      )
+    })
+  })
+
   it('pide confirmación para archivar y conserva el historial', async () => {
     mocked.archiveProduct.mockResolvedValue({ ...product, catalogStatus: 'archived' })
 

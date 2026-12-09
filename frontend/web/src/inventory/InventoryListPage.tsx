@@ -249,12 +249,6 @@ function buildColumns(
             >
               Ajustar stock
             </button>
-            <Link
-              className="button button--secondary button--compact"
-              to={`/app/inventario/${product.id}/editar`}
-            >
-              Editar
-            </Link>
           </div>
         </div>
       )
