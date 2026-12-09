@@ -59,22 +59,25 @@ export function ProductPhotoQueue({
             : 'Sube al menos una foto para continuar. Puedes agregar hasta 10.'
           : `Hasta ${MAX_CREATE_PHOTOS} fotos. La primera será la principal.`}
       </p>
-      <input
-        id={inputId}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        multiple={openCamera ? undefined : true}
-        capture={openCamera ? 'environment' : undefined}
-        disabled={remaining <= 0}
-        onChange={(event) => {
-          const files = Array.from(event.target.files ?? []).slice(0, remaining)
-          if (files.length) onAdd(files)
-          event.target.value = ''
-        }}
-      />
-      <label className="button button--secondary button--compact" htmlFor={inputId}>
-        {addLabel}
-      </label>
+      <div className="photo-queue__control">
+        <label className="button button--secondary button--compact" htmlFor={inputId}>
+          {addLabel}
+        </label>
+        <input
+          id={inputId}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple={openCamera ? undefined : true}
+          capture={openCamera ? 'environment' : undefined}
+          disabled={remaining <= 0}
+          onClick={(event) => event.currentTarget.focus({ preventScroll: true })}
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []).slice(0, remaining)
+            if (files.length) onAdd(files)
+            event.target.value = ''
+          }}
+        />
+      </div>
       {photos.length ? (
         <ul className="photo-queue__list">
           {photos.map((photo, index) => (
