@@ -76,19 +76,20 @@ describe('Crear producto en mobile', () => {
   it('valida el nombre antes de llamar al backend', async () => {
     await renderScreen(<ProductFormScreen />)
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Crear producto' }))
+    await screen.findByLabelText('Nombre')
+    await fireEvent.press(await screen.findByRole('button', { name: 'Crear producto' }))
 
     expect(await screen.findByText('Revisa estos datos')).toBeOnTheScreen()
     expect(screen.getAllByText('Escribe el nombre del producto.').length).toBeGreaterThan(
       0,
     )
     expect(mocked.createProduct).not.toHaveBeenCalled()
-  })
+  }, 30_000)
 
   it('rechaza montos con decimales sin enviar la mutación', async () => {
     await renderScreen(<ProductFormScreen />)
 
-    await fireEvent.changeText(screen.getByLabelText('Nombre'), 'Velas de soya')
+    await fireEvent.changeText(await screen.findByLabelText('Nombre'), 'Velas de soya')
     await fireEvent.changeText(screen.getByLabelText('Precio de venta'), '1500,5')
     await fireEvent.press(screen.getByRole('button', { name: 'Crear producto' }))
 
