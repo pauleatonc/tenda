@@ -126,6 +126,7 @@ export function ProductFormPage({
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey)
   const [suggestionKey, setSuggestionKey] = useState(newIdempotencyKey)
   const [photos, setPhotos] = useState<StagedPhoto[]>([])
+  const [primaryPhotoId, setPrimaryPhotoId] = useState<string | null>(null)
   const [candidates, setCandidates] = useState<ProductImageCandidate[]>([])
   const [copyOptions, setCopyOptions] = useState<ProductDescriptionOption[]>([])
   const [assistedPhase, setAssistedPhase] = useState<
@@ -286,8 +287,12 @@ export function ProductFormPage({
           if (!isAssisted && photo.assetId) return photo.assetId
           return uploadPrivateFile(photo.file, 'product_image')
         })
+        const primaryIndex = Math.max(
+          0,
+          photos.findIndex((photo) => photo.id === primaryPhotoId),
+        )
         for (const [index, assetId] of assetIds.entries()) {
-          await attachProductMedia(created.product.id, assetId, index === 0)
+          await attachProductMedia(created.product.id, assetId, index === primaryIndex)
         }
       } catch {
         // The product already exists; the detail gallery can retry the photos.
@@ -490,6 +495,7 @@ export function ProductFormPage({
     const staged = files.map(createStagedPhoto)
     const isFirstAssistedPhoto = isAssisted && photos.length === 0
     setPhotos((current) => [...current, ...staged])
+    setPrimaryPhotoId((current) => current ?? staged[0]?.id ?? null)
     setDirty(true)
     if (isFirstAssistedPhoto && staged[0]) {
       setAssistedPhase('choose')
@@ -501,6 +507,10 @@ export function ProductFormPage({
     const removed = photos.find((photo) => photo.id === id)
     if (removed) URL.revokeObjectURL(removed.previewUrl)
     setPhotos(remaining)
+    setPrimaryPhotoId((current) => {
+      if (current !== id) return current
+      return remaining[0]?.id ?? null
+    })
     setDirty(true)
     if (isAssisted && remaining.length === 0) {
       resetAssistedSearch()
@@ -657,10 +667,12 @@ export function ProductFormPage({
           <legend>Foto para empezar</legend>
           <ProductPhotoQueue
             photos={photos}
+            primaryId={primaryPhotoId}
             required
             captureOnPhone
             onAdd={addPhotos}
             onRemove={removePhoto}
+            onPrimaryChange={setPrimaryPhotoId}
           />
           {errors.photos ? <small className="field__error">{errors.photos}</small> : null}
           <div className="form-row">
@@ -675,9 +687,11 @@ export function ProductFormPage({
         <section className="product-candidates" aria-label="Qué hacer con la foto">
           <ProductPhotoQueue
             photos={photos}
+            primaryId={primaryPhotoId}
             required
             onAdd={addPhotos}
             onRemove={removePhoto}
+            onPrimaryChange={setPrimaryPhotoId}
           />
           <div className="form-row product-candidates__choices">
             <button
@@ -711,9 +725,11 @@ export function ProductFormPage({
         <section className="product-candidates" aria-label="Productos similares">
           <ProductPhotoQueue
             photos={photos}
+            primaryId={primaryPhotoId}
             required
             onAdd={addPhotos}
             onRemove={removePhoto}
+            onPrimaryChange={setPrimaryPhotoId}
           />
           {assistedPhase === 'searching' ? (
             <p aria-live="polite">Buscando productos similares…</p>
@@ -779,9 +795,11 @@ export function ProductFormPage({
         <section className="product-candidates" aria-label="Descripciones generadas">
           <ProductPhotoQueue
             photos={photos}
+            primaryId={primaryPhotoId}
             required
             onAdd={addPhotos}
             onRemove={removePhoto}
+            onPrimaryChange={setPrimaryPhotoId}
           />
           {assistedPhase === 'describing' ? (
             <p aria-live="polite">Redactando descripciones…</p>
@@ -1103,9 +1121,11 @@ export function ProductFormPage({
             ) : (
               <ProductPhotoQueue
                 photos={photos}
+                primaryId={primaryPhotoId}
                 required={isAssisted}
                 onAdd={addPhotos}
                 onRemove={removePhoto}
+                onPrimaryChange={setPrimaryPhotoId}
               />
             )}
           </fieldset>

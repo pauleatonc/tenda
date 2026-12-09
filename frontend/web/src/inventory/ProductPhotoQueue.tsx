@@ -29,14 +29,18 @@ export function isPhoneBrowser() {
 
 export function ProductPhotoQueue({
   photos,
+  primaryId,
   onAdd,
   onRemove,
+  onPrimaryChange,
   required = false,
   captureOnPhone = false,
 }: {
   photos: StagedPhoto[]
+  primaryId: string | null
   onAdd: (files: File[]) => void
   onRemove: (id: string) => void
+  onPrimaryChange: (id: string) => void
   required?: boolean
   /** On a phone, open the rear camera instead of the gallery. */
   captureOnPhone?: boolean
@@ -49,6 +53,7 @@ export function ProductPhotoQueue({
     : openCamera
       ? 'Tomar foto'
       : 'Subir fotos'
+  const effectivePrimaryId = primaryId ?? photos[0]?.id ?? null
 
   return (
     <div className="photo-queue">
@@ -57,7 +62,7 @@ export function ProductPhotoQueue({
           ? openCamera
             ? 'Toma una foto del producto con la cámara para continuar.'
             : 'Sube al menos una foto para continuar. Puedes agregar hasta 10.'
-          : `Hasta ${MAX_CREATE_PHOTOS} fotos. La primera será la principal.`}
+          : `Hasta ${MAX_CREATE_PHOTOS} fotos. Elige cuál será la principal.`}
       </p>
       <div className="photo-queue__control">
         <label className="button button--secondary button--compact" htmlFor={inputId}>
@@ -80,15 +85,29 @@ export function ProductPhotoQueue({
       </div>
       {photos.length ? (
         <ul className="photo-queue__list">
-          {photos.map((photo, index) => (
-            <li key={photo.id}>
-              <img src={photo.previewUrl} alt="" />
-              <span>{index === 0 ? 'Principal' : `Foto ${index + 1}`}</span>
-              <button type="button" onClick={() => onRemove(photo.id)}>
-                Quitar
-              </button>
-            </li>
-          ))}
+          {photos.map((photo, index) => {
+            const isPrimary = photo.id === effectivePrimaryId
+            return (
+              <li key={photo.id}>
+                <img src={photo.previewUrl} alt="" />
+                <span>{isPrimary ? 'Principal' : `Foto ${index + 1}`}</span>
+                <div className="photo-queue__actions">
+                  {!isPrimary ? (
+                    <button type="button" onClick={() => onPrimaryChange(photo.id)}>
+                      Usar como principal
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="photo-queue__remove"
+                    onClick={() => onRemove(photo.id)}
+                  >
+                    Quitar
+                  </button>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       ) : null}
     </div>

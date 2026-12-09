@@ -167,24 +167,29 @@ const MAX_CREATE_PHOTOS = 10
 
 export function MobilePendingPhotoQueue({
   photos,
+  primaryUri,
   onAddFromLibrary,
   onAddFromCamera,
   onRemove,
+  onPrimaryChange,
   required = false,
 }: {
   photos: PickedImage[]
+  primaryUri: string | null
   onAddFromLibrary: () => void
   onAddFromCamera: () => void
   onRemove: (uri: string) => void
+  onPrimaryChange: (uri: string) => void
   required?: boolean
 }) {
   const remaining = MAX_CREATE_PHOTOS - photos.length
+  const effectivePrimaryUri = primaryUri ?? photos[0]?.uri ?? null
   return (
     <SectionCard title="Fotos">
       <Text style={styles.help}>
         {required && !photos.length
           ? 'Sube o toma una foto para continuar. Puedes agregar hasta 10.'
-          : `Hasta ${MAX_CREATE_PHOTOS} fotos. La primera será la principal.`}
+          : `Hasta ${MAX_CREATE_PHOTOS} fotos. Elige cuál será la principal.`}
       </Text>
       <View style={styles.pendingActions}>
         <View style={styles.pendingAction}>
@@ -204,25 +209,34 @@ export function MobilePendingPhotoQueue({
           />
         </View>
       </View>
-      {photos.map((photo, index) => (
-        <View key={photo.uri} style={styles.card}>
-          <Image
-            accessibilityLabel={index === 0 ? 'Foto principal' : `Foto ${index + 1}`}
-            source={{ uri: photo.uri }}
-            style={styles.image}
-          />
-          <Text style={styles.name}>
-            {index === 0 ? 'Principal' : `Foto ${index + 1}`}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => onRemove(photo.uri)}
-            style={styles.actions}
-          >
-            <Text style={styles.delete}>Quitar</Text>
-          </Pressable>
-        </View>
-      ))}
+      {photos.map((photo, index) => {
+        const isPrimary = photo.uri === effectivePrimaryUri
+        return (
+          <View key={photo.uri} style={styles.card}>
+            <Image
+              accessibilityLabel={isPrimary ? 'Foto principal' : `Foto ${index + 1}`}
+              source={{ uri: photo.uri }}
+              style={styles.image}
+            />
+            <Text style={styles.name}>
+              {isPrimary ? 'Principal' : `Foto ${index + 1}`}
+            </Text>
+            <View style={styles.actions}>
+              {!isPrimary ? (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => onPrimaryChange(photo.uri)}
+                >
+                  <Text style={styles.link}>Usar como principal</Text>
+                </Pressable>
+              ) : null}
+              <Pressable accessibilityRole="button" onPress={() => onRemove(photo.uri)}>
+                <Text style={styles.delete}>Quitar</Text>
+              </Pressable>
+            </View>
+          </View>
+        )
+      })}
     </SectionCard>
   )
 }

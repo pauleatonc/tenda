@@ -141,6 +141,7 @@ describe('InventoryListPage', () => {
       (await screen.findAllByRole('link', { name: 'Velas de soya' })).length,
     ).toBeGreaterThan(0)
     expect(document.querySelector('.product-thumb')).toBeInTheDocument()
+    expect(screen.getByLabelText('Producto 1 de 1')).toHaveTextContent('1')
     expect(screen.getByText('Disponible 10')).toBeInTheDocument()
     expect(screen.getByText('Reservado 2')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Venta Individual' })).toBeEnabled()

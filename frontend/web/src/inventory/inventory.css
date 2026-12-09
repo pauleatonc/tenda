@@ -249,9 +249,15 @@
   width: 100%;
 }
 
-.photo-queue__list span,
-.photo-queue__list button {
+.photo-queue__list span {
   font-size: 12px;
+  font-weight: 700;
+  margin: 0 10px;
+}
+
+.photo-queue__actions {
+  display: grid;
+  gap: 4px;
   margin: 0 10px;
 }
 
@@ -260,10 +266,15 @@
   border: 0;
   color: var(--green);
   cursor: pointer;
+  font-size: 12px;
   font-weight: 700;
   min-height: 32px;
   padding: 0;
   text-align: left;
+}
+
+.photo-queue__list .photo-queue__remove {
+  color: var(--danger, #b42318);
 }
 
 .inventory-page__chrome {
@@ -407,6 +418,21 @@
 
 .data-table__toggle {
   width: 44px;
+}
+
+.data-table__toggle-stack {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.data-table__row-number {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1;
 }
 
 .data-table__toggle button {

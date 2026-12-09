@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ProductPhotoQueue } from '../ProductPhotoQueue'
+import { ProductPhotoQueue, type StagedPhoto } from '../ProductPhotoQueue'
 
 const originalUserAgent = navigator.userAgent
 
@@ -16,14 +17,17 @@ afterEach(() => {
   setUserAgent(originalUserAgent)
 })
 
-function renderQueue() {
+function renderQueue(overrides: Partial<Parameters<typeof ProductPhotoQueue>[0]> = {}) {
   render(
     <ProductPhotoQueue
       photos={[]}
+      primaryId={null}
       captureOnPhone
       required
       onAdd={() => undefined}
       onRemove={() => undefined}
+      onPrimaryChange={() => undefined}
+      {...overrides}
     />,
   )
 }
@@ -45,5 +49,32 @@ describe('ProductPhotoQueue', () => {
     const input = screen.getByLabelText('Tomar foto')
     expect(input).toHaveAttribute('capture', 'environment')
     expect(input).not.toHaveAttribute('multiple')
+  })
+
+  it('permite elegir otra foto como principal', async () => {
+    const onPrimaryChange = vi.fn()
+    const photos: StagedPhoto[] = [
+      {
+        id: 'photo-1',
+        file: new File(['a'], 'a.jpg', { type: 'image/jpeg' }),
+        previewUrl: 'blob:a',
+      },
+      {
+        id: 'photo-2',
+        file: new File(['b'], 'b.jpg', { type: 'image/jpeg' }),
+        previewUrl: 'blob:b',
+      },
+    ]
+    renderQueue({
+      photos,
+      primaryId: 'photo-1',
+      required: false,
+      captureOnPhone: false,
+      onPrimaryChange,
+    })
+
+    expect(screen.getByText('Principal')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Usar como principal' }))
+    expect(onPrimaryChange).toHaveBeenCalledWith('photo-2')
   })
 })

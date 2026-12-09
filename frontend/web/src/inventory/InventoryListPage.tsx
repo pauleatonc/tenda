@@ -624,7 +624,7 @@ export function InventoryListPage() {
               {table.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id}>
                   <th scope="col" className="data-table__toggle">
-                    <span className="sr-only">Desglose</span>
+                    <span className="sr-only">N.º y desglose</span>
                   </th>
                   {headerGroup.headers.map((header) => (
                     <th
@@ -639,21 +639,32 @@ export function InventoryListPage() {
               ))}
             </thead>
             <tbody>
-              {table.getRowModel().rows.map((row) => {
+              {table.getRowModel().rows.map((row, rowIndex) => {
                 const isExpanded = expanded === row.original.id
+                const rowNumber = rowIndex + 1
                 return (
                   <Fragment key={row.id}>
                     <tr>
                       <td className="data-table__toggle">
-                        <button
-                          type="button"
-                          aria-expanded={isExpanded}
-                          aria-controls={`breakdown-${row.original.id}`}
-                          aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} desglose de ${row.original.name}`}
-                          onClick={() => setExpanded(isExpanded ? null : row.original.id)}
-                        >
-                          {isExpanded ? '⌄' : '›'}
-                        </button>
+                        <div className="data-table__toggle-stack">
+                          <span
+                            className="data-table__row-number"
+                            aria-label={`Producto ${rowNumber} de ${formatQuantity(products.data?.totalCount ?? rows.length)}`}
+                          >
+                            {rowNumber}
+                          </span>
+                          <button
+                            type="button"
+                            aria-expanded={isExpanded}
+                            aria-controls={`breakdown-${row.original.id}`}
+                            aria-label={`${isExpanded ? 'Contraer' : 'Expandir'} desglose de ${row.original.name}`}
+                            onClick={() =>
+                              setExpanded(isExpanded ? null : row.original.id)
+                            }
+                          >
+                            {isExpanded ? '⌄' : '›'}
+                          </button>
+                        </div>
                       </td>
                       {row.getVisibleCells().map((cell) => (
                         <td

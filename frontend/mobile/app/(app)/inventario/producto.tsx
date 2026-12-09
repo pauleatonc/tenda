@@ -137,6 +137,7 @@ export default function ProductFormScreen() {
   const [idempotencyKey, setIdempotencyKey] = useState(newIdempotencyKey)
   const [suggestionKey, setSuggestionKey] = useState(newIdempotencyKey)
   const [photos, setPhotos] = useState<PickedImage[]>([])
+  const [primaryPhotoUri, setPrimaryPhotoUri] = useState<string | null>(null)
   const [candidates, setCandidates] = useState<ProductImageCandidate[]>([])
   const [copyOptions, setCopyOptions] = useState<ProductDescriptionOption[]>([])
   const [assistedPhase, setAssistedPhase] = useState<
@@ -301,8 +302,12 @@ export default function ProductFormScreen() {
           if (!isAssisted && photo.assetId) return photo.assetId
           return uploadProductImage(photo)
         })
+        const primaryIndex = Math.max(
+          0,
+          photos.findIndex((photo) => photo.uri === primaryPhotoUri),
+        )
         for (const [index, assetId] of assetIds.entries()) {
-          await attachProductMedia(created.product.id, assetId, index === 0)
+          await attachProductMedia(created.product.id, assetId, index === primaryIndex)
         }
       } catch {
         // The product already exists; the detail gallery can retry the photos.
@@ -508,6 +513,7 @@ export default function ProductFormScreen() {
       if (!image) return
       const isFirstAssistedPhoto = isAssisted && photos.length === 0
       setPhotos((current) => [...current, image])
+      setPrimaryPhotoUri((current) => current ?? image.uri)
       setDirty(true)
       if (isFirstAssistedPhoto) {
         setAssistedPhase('choose')
@@ -523,6 +529,10 @@ export default function ProductFormScreen() {
   function removePhoto(uri: string) {
     const remaining = photos.filter((item) => item.uri !== uri)
     setPhotos(remaining)
+    setPrimaryPhotoUri((current) => {
+      if (current !== uri) return current
+      return remaining[0]?.uri ?? null
+    })
     setDirty(true)
     if (isAssisted && remaining.length === 0) {
       resetAssistedSearch()
@@ -679,10 +689,12 @@ export default function ProductFormScreen() {
             <>
               <MobilePendingPhotoQueue
                 photos={photos}
+                primaryUri={primaryPhotoUri}
                 required
                 onAddFromLibrary={() => void addPhoto('library')}
                 onAddFromCamera={() => void addPhoto('camera')}
                 onRemove={removePhoto}
+                onPrimaryChange={setPrimaryPhotoUri}
               />
               <PrimaryButton label="Cancelar" variant="secondary" onPress={leave} />
             </>
@@ -692,10 +704,12 @@ export default function ProductFormScreen() {
             <>
               <MobilePendingPhotoQueue
                 photos={photos}
+                primaryUri={primaryPhotoUri}
                 required
                 onAddFromLibrary={() => void addPhoto('library')}
                 onAddFromCamera={() => void addPhoto('camera')}
                 onRemove={removePhoto}
+                onPrimaryChange={setPrimaryPhotoUri}
               />
               <View style={styles.choiceActions}>
                 <PrimaryButton
@@ -722,10 +736,12 @@ export default function ProductFormScreen() {
             <>
               <MobilePendingPhotoQueue
                 photos={photos}
+                primaryUri={primaryPhotoUri}
                 required
                 onAddFromLibrary={() => void addPhoto('library')}
                 onAddFromCamera={() => void addPhoto('camera')}
                 onRemove={removePhoto}
+                onPrimaryChange={setPrimaryPhotoUri}
               />
               {assistedPhase === 'searching' ? (
                 <Text accessibilityLiveRegion="polite" style={styles.muted}>
@@ -791,10 +807,12 @@ export default function ProductFormScreen() {
             <>
               <MobilePendingPhotoQueue
                 photos={photos}
+                primaryUri={primaryPhotoUri}
                 required
                 onAddFromLibrary={() => void addPhoto('library')}
                 onAddFromCamera={() => void addPhoto('camera')}
                 onRemove={removePhoto}
+                onPrimaryChange={setPrimaryPhotoUri}
               />
               {assistedPhase === 'describing' ? (
                 <Text accessibilityLiveRegion="polite" style={styles.muted}>
@@ -1022,10 +1040,12 @@ export default function ProductFormScreen() {
               {!isEdit ? (
                 <MobilePendingPhotoQueue
                   photos={photos}
+                  primaryUri={primaryPhotoUri}
                   required={isAssisted}
                   onAddFromLibrary={() => void addPhoto('library')}
                   onAddFromCamera={() => void addPhoto('camera')}
                   onRemove={removePhoto}
+                  onPrimaryChange={setPrimaryPhotoUri}
                 />
               ) : (
                 <SectionCard title="Fotos">
