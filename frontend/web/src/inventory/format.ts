@@ -4,9 +4,13 @@ const clpFormatter = new Intl.NumberFormat('es-CL', {
   maximumFractionDigits: 0,
 })
 
-const dateFormatter = new Intl.DateTimeFormat('es-CL', {
+const dateTimeFormatter = new Intl.DateTimeFormat('es-CL', {
   dateStyle: 'medium',
   timeStyle: 'short',
+})
+
+const dateOnlyFormatter = new Intl.DateTimeFormat('es-CL', {
+  dateStyle: 'medium',
 })
 
 /**
@@ -22,7 +26,14 @@ export function formatPrice(value: string | null | undefined): string {
 export function formatDate(value: unknown): string {
   if (typeof value !== 'string' || !value) return '—'
   const parsed = new Date(value)
-  return Number.isNaN(parsed.getTime()) ? '—' : dateFormatter.format(parsed)
+  return Number.isNaN(parsed.getTime()) ? '—' : dateTimeFormatter.format(parsed)
+}
+
+/** Calendar day only — for dense tables where time adds noise. */
+export function formatDateOnly(value: unknown): string {
+  if (typeof value !== 'string' || !value) return '—'
+  const parsed = new Date(value)
+  return Number.isNaN(parsed.getTime()) ? '—' : dateOnlyFormatter.format(parsed)
 }
 
 export function formatQuantity(value: number): string {

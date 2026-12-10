@@ -386,6 +386,70 @@ describe('InventoryListPage', () => {
     })
   })
 
+  it('pagina con Anterior/Siguiente, rango visible y vuelta a la primera página', async () => {
+    const pageOne = Array.from({ length: 25 }, (_, index) =>
+      makeProduct({
+        id: `product-${index + 1}`,
+        name: `Producto ${index + 1}`,
+      }),
+    )
+    const pageTwo = Array.from({ length: 5 }, (_, index) =>
+      makeProduct({
+        id: `product-${index + 26}`,
+        name: `Producto ${index + 26}`,
+      }),
+    )
+
+    mocked.fetchProducts.mockImplementation(async (variables) => {
+      if (variables.after === 'cursor-page-1') {
+        return {
+          totalCount: 30,
+          hasNextPage: false,
+          endCursor: 'cursor-page-2',
+          products: pageTwo,
+        }
+      }
+      return {
+        totalCount: 30,
+        hasNextPage: true,
+        endCursor: 'cursor-page-1',
+        products: pageOne,
+      }
+    })
+
+    renderPage(makeViewer(true))
+
+    expect(await screen.findByText('30 productos en catálogo')).toBeInTheDocument()
+    expect(screen.getByText('Mostrando 1–25 de 30')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Página anterior' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Página siguiente' })).toBeEnabled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Página siguiente' }))
+
+    await waitFor(() => {
+      expect(mocked.fetchProducts).toHaveBeenCalledWith(
+        expect.objectContaining({ after: 'cursor-page-1' }),
+      )
+    })
+    expect(await screen.findByText('Mostrando 26–30 de 30')).toBeInTheDocument()
+    expect(screen.getByLabelText('Producto 26 de 30')).toHaveTextContent('26')
+    expect(screen.getByRole('button', { name: 'Página anterior' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Página siguiente' })).toBeDisabled()
+
+    const callsBeforeBack = mocked.fetchProducts.mock.calls.length
+    await userEvent.click(screen.getByRole('button', { name: 'Página anterior' }))
+
+    await waitFor(() => {
+      expect(mocked.fetchProducts.mock.calls.length).toBeGreaterThan(callsBeforeBack)
+    })
+    expect(mocked.fetchProducts.mock.calls.at(-1)?.[0]).toEqual(
+      expect.objectContaining({ after: null }),
+    )
+    expect(await screen.findByText('Mostrando 1–25 de 30')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Página anterior' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Página siguiente' })).toBeEnabled()
+  })
+
   it('expande el desglose anunciando aria-expanded y carga solo al abrir', async () => {
     mocked.fetchProducts.mockResolvedValue({
       totalCount: 1,

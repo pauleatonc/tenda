@@ -7,7 +7,7 @@ import {
   type ColumnVisibilityState,
 } from '@tanstack/react-table'
 import { organisationHasBankDetails } from '@tenda/api-client'
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 
 import type { ViewerPayload } from '../auth/api'
@@ -31,7 +31,7 @@ import { InventoryThresholdSetting } from './StockThresholdSettings'
 import {
   catalogStatusLabels,
   formatAttribute,
-  formatDate,
+  formatDateOnly,
   formatPrice,
   formatQuantity,
 } from './format'
@@ -53,6 +53,17 @@ function columnClassName(meta: unknown): string | undefined {
 const features = tableFeatures({ columnVisibilityFeature })
 const PAGE_SIZE = 25
 const VISIBILITY_STORAGE_KEY = 'tenda.inventory.columns'
+const CURSOR_TRAIL_PARAM = 'trail'
+
+function readCursorTrail(params: URLSearchParams): string[] {
+  const raw = params.get(CURSOR_TRAIL_PARAM)
+  if (!raw) return []
+  return raw.split(',').filter(Boolean)
+}
+
+function writeCursorTrail(trail: string[]): string | null {
+  return trail.length ? trail.join(',') : null
+}
 
 const STOCK_STATES = [
   { value: 'available', label: 'Disponible' },
@@ -218,7 +229,7 @@ function buildColumns(
       id: 'createdAt',
       header: 'Fecha de creación',
       accessorFn: (row) => row.createdAt,
-      cell: ({ row }) => formatDate(row.original.createdAt),
+      cell: ({ row }) => formatDateOnly(row.original.createdAt),
     },
   ]
 
@@ -301,6 +312,8 @@ export function InventoryListPage() {
   const sort = params.get('orden') ?? 'name'
   const descending = params.get('desc') === '1'
   const cursor = params.get('cursor')
+  const cursorTrail = readCursorTrail(params)
+  const pageIndex = cursorTrail.length + (cursor ? 1 : 0)
   const activeFilters = stockStates.length + catalogStatuses.length + (search ? 1 : 0)
 
   function updateParams(mutate: (next: URLSearchParams) => void) {
@@ -308,6 +321,7 @@ export function InventoryListPage() {
     mutate(next)
     // Any filter change invalidates the cursor: keyset pages are not comparable.
     next.delete('cursor')
+    next.delete(CURSOR_TRAIL_PARAM)
     setParams(next, { replace: true })
     setExpanded(null)
   }
@@ -339,6 +353,50 @@ export function InventoryListPage() {
     placeholderData: keepPreviousData,
   })
 
+  // While keepPreviousData shows the prior page, keep the range/correlative on
+  // the last settled page so labels do not jump ahead of the rows.
+  const settledPageIndexRef = useRef(pageIndex)
+  if (!products.isPlaceholderData) {
+    settledPageIndexRef.current = pageIndex
+  }
+  const displayPageIndex = products.isPlaceholderData
+    ? settledPageIndexRef.current
+    : pageIndex
+  const paginationBusy = products.isFetching
+
+  function goToNextPage() {
+    if (paginationBusy || !products.data?.hasNextPage || !products.data.endCursor) {
+      return
+    }
+    const next = new URLSearchParams(params)
+    const trail = readCursorTrail(params)
+    if (cursor) trail.push(cursor)
+    const encodedTrail = writeCursorTrail(trail)
+    if (encodedTrail) next.set(CURSOR_TRAIL_PARAM, encodedTrail)
+    else next.delete(CURSOR_TRAIL_PARAM)
+    next.set('cursor', products.data.endCursor)
+    setParams(next, { replace: false })
+    setExpanded(null)
+  }
+
+  function goToPreviousPage() {
+    if (paginationBusy || pageIndex === 0) return
+    const next = new URLSearchParams(params)
+    const trail = readCursorTrail(params)
+    if (trail.length) {
+      const previous = trail.pop()!
+      next.set('cursor', previous)
+      const encodedTrail = writeCursorTrail(trail)
+      if (encodedTrail) next.set(CURSOR_TRAIL_PARAM, encodedTrail)
+      else next.delete(CURSOR_TRAIL_PARAM)
+    } else {
+      next.delete('cursor')
+      next.delete(CURSOR_TRAIL_PARAM)
+    }
+    setParams(next, { replace: false })
+    setExpanded(null)
+  }
+
   const visibleFields = useMemo(
     () => (schema.data?.fields ?? []).filter((field) => field.isVisible),
     [schema.data],
@@ -362,6 +420,11 @@ export function InventoryListPage() {
   const headerColumnCount = table.getVisibleLeafColumns().length + 1
   const canManageSchema = viewer.membership.permissions.manageInventorySchema
   const hasFilters = activeFilters > 0
+  const totalCount = products.data?.totalCount ?? rows.length
+  const rangeFrom = rows.length ? displayPageIndex * PAGE_SIZE + 1 : 0
+  const rangeTo = displayPageIndex * PAGE_SIZE + rows.length
+  const canGoPrevious = pageIndex > 0 && !paginationBusy
+  const canGoNext = Boolean(products.data?.hasNextPage) && !paginationBusy
 
   return (
     <div className="inventory-page">
@@ -370,10 +433,12 @@ export function InventoryListPage() {
           <div>
             <p className="eyebrow">{viewer.inventory.name}</p>
             <h1>Inventario</h1>
-            <p>
+            <p className="page-heading__meta" aria-live="polite">
               {products.isPending
                 ? 'Cargando productos…'
-                : `${formatQuantity(products.data?.totalCount ?? 0)} productos en catálogo`}
+                : `${formatQuantity(totalCount)} ${
+                    totalCount === 1 ? 'producto en catálogo' : 'productos en catálogo'
+                  }`}
             </p>
           </div>
           <div className="page-heading__actions">
@@ -641,7 +706,7 @@ export function InventoryListPage() {
             <tbody>
               {table.getRowModel().rows.map((row, rowIndex) => {
                 const isExpanded = expanded === row.original.id
-                const rowNumber = rowIndex + 1
+                const rowNumber = displayPageIndex * PAGE_SIZE + rowIndex + 1
                 return (
                   <Fragment key={row.id}>
                     <tr>
@@ -649,7 +714,7 @@ export function InventoryListPage() {
                         <div className="data-table__toggle-stack">
                           <span
                             className="data-table__row-number"
-                            aria-label={`Producto ${rowNumber} de ${formatQuantity(products.data?.totalCount ?? rows.length)}`}
+                            aria-label={`Producto ${rowNumber} de ${formatQuantity(totalCount)}`}
                           >
                             {rowNumber}
                           </span>
@@ -693,22 +758,32 @@ export function InventoryListPage() {
         </div>
       ) : null}
 
-      {products.data?.hasNextPage ? (
-        <div className="table-pagination">
-          <button
-            className="button button--secondary"
-            type="button"
-            disabled={products.isFetching}
-            onClick={() => {
-              const next = new URLSearchParams(params)
-              next.set('cursor', products.data.endCursor)
-              setParams(next, { replace: false })
-              setExpanded(null)
-            }}
-          >
-            {products.isFetching ? 'Cargando…' : 'Ver más productos'}
-          </button>
-        </div>
+      {!products.isPending && rows.length > 0 ? (
+        <nav className="table-pagination" aria-label="Paginación del inventario">
+          <p className="table-pagination__status" aria-live="polite">
+            {`Mostrando ${formatQuantity(rangeFrom)}–${formatQuantity(rangeTo)} de ${formatQuantity(totalCount)}`}
+          </p>
+          <div className="table-pagination__controls">
+            <button
+              className="button button--secondary"
+              type="button"
+              aria-label="Página anterior"
+              disabled={!canGoPrevious}
+              onClick={goToPreviousPage}
+            >
+              Anterior
+            </button>
+            <button
+              className="button button--secondary"
+              type="button"
+              aria-label="Página siguiente"
+              disabled={!canGoNext}
+              onClick={goToNextPage}
+            >
+              {paginationBusy ? 'Cargando…' : 'Siguiente'}
+            </button>
+          </div>
+        </nav>
       ) : null}
 
       {adjusting ? (
